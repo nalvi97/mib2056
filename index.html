@@ -55,17 +55,25 @@ body.aviso .acceso { display: none; }
 </main>
 <script>
 (() => {
-const APP = {"salt":"sqzoqCjfPtl0MlnXl11o4w==","iter":150000,"f":"f827cd3cd7c0f7.txt","v":"mx2hd6d1"};
+const APP = {"salt":"sqzoqCjfPtl0MlnXl11o4w==","iter":150000,"f":"f827cd3cd7c0f7.txt","v":"mx3e886p","po":"LCYi7F7F5+7SNIFMilCdFRz3GSDpQw==","piv":"M7T0QYSAWd7GchCJ"};
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const $ = s => document.querySelector(s);
 let code = '', ocupado = false, html = null;
 const pintar = () => document.querySelectorAll('.slot').forEach((s, i) => s.classList.toggle('full', i < code.length));
-async function abrir(c) {
+async function keyOf(c) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(c), 'PBKDF2', false, ['deriveKey']);
-  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(APP.salt), iterations: APP.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(APP.salt), iterations: APP.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+}
+async function abrir(c) {
   const r = await fetch(APP.f + '?v=' + APP.v, { cache: 'no-store' }); if (!r.ok) throw new Error('carga');
   const b = b64((await r.text()).trim());
-  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)));
+  let key = await keyOf(c);
+  try { return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))); }
+  catch (e) {
+    const real = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(APP.piv) }, key, b64(APP.po)));
+    key = await keyOf(real);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)));
+  }
 }
 function mostrar() { document.open(); document.write(html); document.close(); }
 const esMovil = () => matchMedia('(max-width: 820px), (pointer: coarse) and (max-width: 1100px)').matches;
